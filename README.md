@@ -73,7 +73,7 @@ That's all. The rest of the project is just numbers over time.
 
 ---
 
-## 4. Results So Far (156 matches)
+## 4. Results: Hypothesis Tests (156 matches)
 
 Full analysis: [`notebooks/01_eda_hypothesis_tests.ipynb`](notebooks/01_eda_hypothesis_tests.ipynb)
 
@@ -93,43 +93,67 @@ Full analysis: [`notebooks/01_eda_hypothesis_tests.ipynb`](notebooks/01_eda_hypo
 | Ahead in gold at minute 15 | 71% (vs 21%) | correlation r = 0.58 | < 0.001 |
 | I took part in the first kill | 50% (vs 47%) | Chi-square | 0.86 (not significant) |
 
-**First impressions:**
+**Findings:**
 
 - Wins and losses already differ significantly from **minute 2**.
 - The match looks largely decided **around minute 10**: prediction power jumps from minute 5 to minute 10, and barely improves by minute 15.
 - It matters **which team** gets the first kill, but not whether **I** am the one involved.
-
 - First tower has the largest effect (Cramér's V = 0.45); first kill is real but small (Cramér's V = 0.18).
 - My share of my team's damage is the same in wins and losses (~20%): results are driven by **team-level** advantages.
 
 ---
 
-## 5. Plan
+## 5. Results: Machine Learning – When Is the Match Decided?
 
-1. **Exploratory Data Analysis**
-   - Average gold-difference curve over time for wins vs losses.
-   - Distribution of match length, outcome over the calendar (Oct–Dec activity spike).
-2. **Hypothesis tests** for H1–H4 (Section 3).
-3. **Machine learning: "When is it decided?"**
-   - For each minute *t* = 1, 2, …, 20, train a logistic regression (and a random forest) that predicts the result using only the information available at minute *t*.
-   - Plot **prediction accuracy vs minute** → the minute where the curve flattens is "when the match is decided."
-   - Cross-validation, because the dataset is small.
-4. **Presentation:** results and plots in this README (no downloads needed).
+Full analysis: [`notebooks/02_machine_learning.ipynb`](notebooks/02_machine_learning.ipynb)
+
+For every minute *t*, a model predicts the final result using **only what is known at minute *t***.
+Models: logistic regression and random forest, evaluated with 5-fold cross-validation repeated 5 times.
+
+- **Team features:** gold, experience and kill difference (my team − enemy)
+- **Personal features:** my own gold, experience, kills, deaths, minions
+
+![Prediction quality by minute](figures/prediction_by_minute.png)
+
+| Minute | Matches | Accuracy (team model) | ROC AUC (team model) |
+|---|---|---|---|
+| 1 | 156 | 56% | 0.59 |
+| 5 | 156 | 57% | 0.64 |
+| 8 | 156 | 69% | 0.76 |
+| **10** | **151** | **72%** | **0.82** |
+| 15 | 120 | 73% | 0.80 |
+| 18 | 80 | 73% | 0.81 |
+
+![Team vs personal features at minute 10](figures/team_vs_personal.png)
+
+**Findings:**
+
+- Prediction quality rises until **minute 10**, then stays flat → the match is statistically decided around minute 10.
+- At minute 10, team features reach **72% accuracy** (baseline 52%). My personal statistics alone reach 62%, and adding them to the team features does not help.
+- After minute 10, my personal statistics are close to random guessing (AUC ≈ 0.5).
+- **Gold difference** is the strongest predictor: +1 standard deviation (~2,500 gold) multiplies the odds of winning by ~4.4.
+- A simple logistic regression works as well as a random forest on this small dataset.
 
 ---
 
-## 6. Repository Structure
+## 6. Conclusion
+
+> In my matches, the result is largely decided **in the first 10 minutes**, and it is decided by **team-level** advantages (gold, first tower, first kill), not by my individual statistics.
+
+---
+
+## 7. Repository Structure
 
 ```
 data/        cleaned CSV files
 src/         data collection and table-building scripts
-notebooks/   EDA, hypothesis tests, ML
+notebooks/   01: EDA + hypothesis tests, 02: machine learning
 figures/     plots used in this README
 ```
 
 ---
 
-## 7. Limitations
+## 8. Limitations
 
 - 156 matches is a moderate sample; some tests may have low power.
 - All matches come from one account, so results describe **my** matches, not all players.
